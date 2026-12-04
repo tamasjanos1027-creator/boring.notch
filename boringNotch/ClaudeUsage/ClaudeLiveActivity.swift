@@ -19,7 +19,7 @@ enum ClaudeLiveActivityMetrics {
     /// is the same size. Both ears match so the notch stays centred.
     static func earWidth(notchHeight: CGFloat) -> CGFloat {
         // Music uses notchHeight - 12; a few points more fit "42%" in full.
-        max(28, notchHeight - 12)
+        max(26, notchHeight - 12)
     }
 
     /// Extra width the activity adds to the closed notch (used for the hover chin).
@@ -77,9 +77,9 @@ struct ClaudeLiveActivity: View {
             let value = Int(window.utilization.rounded())
             HStack(alignment: .lastTextBaseline, spacing: 0) {
                 Text("\(value)")
-                    .font(.system(size: value >= 100 ? 12 : 14, weight: .bold).monospacedDigit())
+                    .font(.system(size: value >= 100 ? 11 : 12.5, weight: .semibold).monospacedDigit())
                 Text("%")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 8.5, weight: .semibold))
             }
                 .foregroundStyle(Self.color(for: window.utilization))
                 .fixedSize()
