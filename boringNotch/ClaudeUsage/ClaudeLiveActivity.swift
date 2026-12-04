@@ -18,7 +18,8 @@ enum ClaudeLiveActivityMetrics {
     /// Width of each "ear", the same as the music live activity so the notch
     /// is the same size. Both ears match so the notch stays centred.
     static func earWidth(notchHeight: CGFloat) -> CGFloat {
-        max(0, notchHeight - 12)
+        // Music uses notchHeight - 12; a few points more fit "42%" in full.
+        max(28, notchHeight - 12)
     }
 
     /// Extra width the activity adds to the closed notch (used for the hover chin).
@@ -71,14 +72,17 @@ struct ClaudeLiveActivity: View {
     @ViewBuilder
     private var percentage: some View {
         if let window = manager.usage?.fiveHour {
-            // Big number, small % sign, so it reads well in the narrow ear.
-            (Text("\(Int(window.utilization.rounded()))")
-                .font(.system(size: 14, weight: .bold).monospacedDigit())
-             + Text("%")
-                .font(.system(size: 9, weight: .bold)))
+            // Big number, small % sign. Never truncated: 100% just uses a
+            // slightly smaller number so it still fits.
+            let value = Int(window.utilization.rounded())
+            HStack(alignment: .lastTextBaseline, spacing: 0) {
+                Text("\(value)")
+                    .font(.system(size: value >= 100 ? 12 : 14, weight: .bold).monospacedDigit())
+                Text("%")
+                    .font(.system(size: 9, weight: .bold))
+            }
                 .foregroundStyle(Self.color(for: window.utilization))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .fixedSize()
                 .contentTransition(.numericText())
                 .animation(.smooth, value: window.utilization)
         } else if !manager.isSignedIn || manager.errorMessage != nil {
