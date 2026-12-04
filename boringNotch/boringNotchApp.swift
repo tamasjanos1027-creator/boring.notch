@@ -219,6 +219,68 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         detector.startMonitoring()
     }
 
+    // MARK: - Claude usage
+
+    /// The notch that was opened because Claude came to the front, if any.
+    private weak var claudeOpenedViewModel: BoringViewModel?
+
+    @MainActor
+    private func setupClaudeUsageWatcher() {
+        _ = ClaudeUsageManager.shared  // start background refresh
+        let watcher = ClaudeAppWatcher.shared
+        watcher.onClaudeActivated = { [weak self] in
+            self?.showClaudeUsageInNotch()
+        }
+        watcher.onClaudeDeactivated = { [weak self] in
+            self?.hideClaudeUsageNotch(force: true)
+        }
+        watcher.start()
+    }
+
+    @MainActor
+    private func claudeTargetViewModel() -> BoringViewModel {
+        if Defaults[.showOnAllDisplays],
+           let uuid = NSScreen.main?.displayUUID,
+           let screenViewModel = viewModels[uuid] {
+            return screenViewModel
+        }
+        return vm
+    }
+
+    @MainActor
+    private func showClaudeUsageInNotch() {
+        let viewModel = claudeTargetViewModel()
+        closeNotchTask?.cancel()
+        closeNotchTask = nil
+
+        coordinator.currentView = .claude
+        if viewModel.notchState == .closed {
+            viewModel.open()
+            claudeOpenedViewModel = viewModel
+        }
+
+        let duration = Defaults[.claudeUsageAutoOpenDuration]
+        closeNotchTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(duration))
+            guard !Task.isCancelled else { return }
+            self?.hideClaudeUsageNotch(force: false)
+        }
+    }
+
+    /// Closes the notch we opened for Claude. Leaves it alone while the
+    /// pointer is over it, so the user can keep reading.
+    @MainActor
+    private func hideClaudeUsageNotch(force: Bool) {
+        guard let viewModel = claudeOpenedViewModel, viewModel.notchState == .open else {
+            claudeOpenedViewModel = nil
+            return
+        }
+        if viewModel.isMouseHovering() { return }  // hover-exit in ContentView closes it later
+        guard force || coordinator.currentView == .claude else { return }
+        viewModel.close()
+        claudeOpenedViewModel = nil
+    }
+
     private func handleDragEntersNotchRegion(onScreen screen: NSScreen) {
         guard let uuid = screen.displayUUID else { return }
         
@@ -280,6 +342,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+
+        Task { @MainActor in
+            self.setupClaudeUsageWatcher()
+        }
 
         NotificationCenter.default.addObserver(
             self,
