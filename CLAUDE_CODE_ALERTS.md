@@ -5,8 +5,8 @@ app the session runs in (Claude, Terminal, iTerm…) with a pulsing icon on the 
 **Waiting** on the right. Hover to open the Claude tab: it lists the sessions by project with an
 **Open** button that brings that app to the front.
 
-- If you are already in that app, the alert only flashes for a few seconds.
-- Switching to that app, sending a new prompt, or Claude carrying on with a tool clears it.
+- **Waiting** stays until you answer: it clears once the approved tool has run, or when you send a new prompt.
+- **Done** clears as soon as you switch back to the app the session runs in. If you are already there, it only flashes for a few seconds.
 - Unseen "Done" alerts drop off after 15 minutes. Turn the feature off in Settings > Claude.
 
 ## How it works
@@ -21,6 +21,7 @@ POST their JSON input there. Add this to `~/.claude/settings.json` (merge with a
     "Notification":     [{ "hooks": [{ "type": "command", "timeout": 3, "command": "…same command…" }] }],
     "UserPromptSubmit": [{ "hooks": [{ "type": "command", "timeout": 3, "command": "…same command…" }] }],
     "PostToolUse":      [{ "hooks": [{ "type": "command", "timeout": 3, "command": "…same command…" }] }],
+    "PostToolUseFailure": [{ "hooks": [{ "type": "command", "timeout": 3, "command": "…same command…" }] }],
     "SessionEnd":       [{ "hooks": [{ "type": "command", "timeout": 3, "command": "…same command…" }] }]
   }
 }

@@ -77,7 +77,7 @@ final class ClaudeCodeAlertCenter: ObservableObject {
 
     /// How long a "Done" alert stays in the closed notch when you are already
     /// looking at the app it came from.
-    private let glanceSeconds: Double = 4
+    private let glanceSeconds: Double = 3
     /// "Done" alerts are dropped after this long even if never seen.
     private let doneExpiry: TimeInterval = 15 * 60
 
@@ -157,7 +157,7 @@ final class ClaudeCodeAlertCenter: ObservableObject {
                 upsert(ClaudeCodeAlert(id: session, kind: .needsApproval, project: project, message: message,
                                        sourceBundleID: source, date: Date()))
             }
-        case "UserPromptSubmit", "PostToolUse", "SessionEnd":
+        case "UserPromptSubmit", "PostToolUse", "PostToolUseFailure", "SessionEnd":
             // You answered, or Claude is working again: the alert is stale.
             dismiss(session: session)
         default:
@@ -174,36 +174,28 @@ final class ClaudeCodeAlertCenter: ObservableObject {
     private func show(_ alert: ClaudeCodeAlert) {
         hideTask?.cancel()
         current = alert
-        // If you are already looking at the app it came from, just flash it.
-        if let source = alert.sourceBundleID,
-           NSWorkspace.shared.frontmostApplication?.bundleIdentifier == source {
-            scheduleGlanceHide(for: alert)
-        }
-    }
-
-    private func scheduleGlanceHide(for alert: ClaudeCodeAlert) {
-        hideTask?.cancel()
-        hideTask = Task { @MainActor [weak self] in
-            guard let self else { return }
-            try? await Task.sleep(for: .seconds(self.glanceSeconds))
-            guard !Task.isCancelled, self.current?.id == alert.id else { return }
-            if alert.kind == .done {
+        // A "Done" while you are already looking at that app just flashes.
+        if alert.kind == .done, isFrontmost(alert.sourceBundleID) {
+            hideTask = Task { @MainActor [weak self] in
+                guard let self else { return }
+                try? await Task.sleep(for: .seconds(self.glanceSeconds))
+                guard !Task.isCancelled, self.current?.id == alert.id else { return }
                 self.dismiss(session: alert.id)
-            } else {
-                // Still waiting on you, but you are in the right app: just hide
-                // it from the closed notch. It stays in the expanded list.
-                self.current = nil
             }
         }
     }
 
-    /// Switching to the app an alert came from counts as seeing it.
+    private func isFrontmost(_ bundleID: String?) -> Bool {
+        guard let bundleID else { return false }
+        return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == bundleID
+    }
+
+    /// Coming back to the app a session runs in clears its "Done" alerts:
+    /// you can see the result there. "Waiting" alerts stay until you answer.
     private func appActivated(_ bundleID: String?) {
         guard let bundleID, bundleID != Bundle.main.bundleIdentifier else { return }
-        if let current, current.sourceBundleID == bundleID {
-            scheduleGlanceHide(for: current)
-        }
-        alerts.removeAll { isExpired($0) }
+        let seen = alerts.filter { ($0.kind == .done && $0.sourceBundleID == bundleID) || isExpired($0) }
+        for alert in seen { dismiss(session: alert.id) }
     }
 
     func dismiss(session: String) {
@@ -230,8 +222,6 @@ final class ClaudeCodeAlertCenter: ObservableObject {
         }
         if alert.kind == .done {
             dismiss(session: alert.id)
-        } else if current?.id == alert.id {
-            current = nil
         }
     }
 
