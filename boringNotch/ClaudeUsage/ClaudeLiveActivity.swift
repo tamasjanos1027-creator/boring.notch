@@ -71,11 +71,14 @@ struct ClaudeLiveActivity: View {
     @ViewBuilder
     private var percentage: some View {
         if let window = manager.usage?.fiveHour {
-            Text("\(Int(window.utilization.rounded()))%")
-                .font(.system(size: 11, weight: .semibold).monospacedDigit())
+            // Big number, small % sign, so it reads well in the narrow ear.
+            (Text("\(Int(window.utilization.rounded()))")
+                .font(.system(size: 14, weight: .bold).monospacedDigit())
+             + Text("%")
+                .font(.system(size: 9, weight: .bold)))
                 .foregroundStyle(Self.color(for: window.utilization))
                 .lineLimit(1)
-                .minimumScaleFactor(0.55)
+                .minimumScaleFactor(0.7)
                 .contentTransition(.numericText())
                 .animation(.smooth, value: window.utilization)
         } else if !manager.isSignedIn || manager.errorMessage != nil {
