@@ -274,8 +274,8 @@ private final class HookConnection {
     }
 
     private func receive() {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, isComplete, error in
-            guard let self else { return }
+        // The closure keeps this object alive until the request is done.
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, isComplete, error in
             if let data { self.buffer.append(data) }
             if self.tryFinish() { return }
             if isComplete || error != nil || self.buffer.count > Self.maxSize {
