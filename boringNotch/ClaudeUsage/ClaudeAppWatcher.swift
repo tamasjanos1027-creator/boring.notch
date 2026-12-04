@@ -7,10 +7,11 @@
 //
 
 import AppKit
+import Combine
 import Defaults
 
 @MainActor
-final class ClaudeAppWatcher {
+final class ClaudeAppWatcher: ObservableObject {
     static let shared = ClaudeAppWatcher()
 
     /// Bundle IDs of the Claude desktop app.
@@ -22,12 +23,29 @@ final class ClaudeAppWatcher {
     var onClaudeDeactivated: (() -> Void)?
 
     private var observer: NSObjectProtocol?
-    private(set) var claudeIsFrontmost = false
+    /// True while the Claude desktop app is the frontmost app.
+    @Published private(set) var claudeIsFrontmost = false
 
     private init() {}
 
+    /// The Claude app's own icon, for the closed-notch live activity.
+    lazy var claudeIcon: NSImage = {
+        for id in Self.claudeBundleIDs {
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+                return NSWorkspace.shared.icon(forFile: url.path)
+            }
+        }
+        return NSImage(systemSymbolName: "sparkle", accessibilityDescription: "Claude") ?? NSImage()
+    }()
+
     func start() {
         guard observer == nil else { return }
+        // Claude may already be in front when Boring Notch launches.
+        if let id = NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
+           Self.claudeBundleIDs.contains(id) {
+            claudeIsFrontmost = true
+            ClaudeUsageManager.shared.refreshIfStale()
+        }
         observer = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
             object: nil,

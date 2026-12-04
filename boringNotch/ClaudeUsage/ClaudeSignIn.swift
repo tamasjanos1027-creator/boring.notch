@@ -93,14 +93,21 @@ struct ClaudeUsageSettings: View {
     @ObservedObject private var manager = ClaudeUsageManager.shared
     @State private var pastedKey = ""
     @State private var autoOpen = Defaults[.claudeUsageAutoOpen]
+    @State private var expand = Defaults[.claudeUsageExpandOnFocus]
     @State private var duration = Defaults[.claudeUsageAutoOpenDuration]
     @State private var refreshMinutes = Defaults[.claudeUsageRefreshMinutes]
 
     var body: some View {
         Form {
             Section {
-                Toggle("Open the notch when the Claude app comes to the front", isOn: $autoOpen)
+                Toggle("Show usage when the Claude app is in front", isOn: $autoOpen)
                     .onChange(of: autoOpen) { _, v in Defaults[.claudeUsageAutoOpen] = v }
+                Toggle("Drop the whole notch open instead of the compact view", isOn: $expand)
+                    .onChange(of: expand) { _, v in Defaults[.claudeUsageExpandOnFocus] = v }
+                    .disabled(!autoOpen)
+                Text("Compact view: Claude icon on the left and your 5-hour usage on the right of the closed notch, like the music player. Hover over it to open the full Claude tab.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 HStack {
                     Slider(value: $duration, in: 2...15, step: 1) {
                         Text("Keep it open for")
@@ -108,6 +115,7 @@ struct ClaudeUsageSettings: View {
                     .onChange(of: duration) { _, v in Defaults[.claudeUsageAutoOpenDuration] = v }
                     Text("\(Int(duration))s").monospacedDigit().foregroundStyle(.secondary)
                 }
+                .disabled(!autoOpen || !expand)
                 Picker("Refresh every", selection: $refreshMinutes) {
                     Text("1 minute").tag(1.0)
                     Text("5 minutes").tag(5.0)

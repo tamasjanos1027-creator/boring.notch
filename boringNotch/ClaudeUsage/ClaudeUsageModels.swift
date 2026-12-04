@@ -111,8 +111,11 @@ enum ClaudeUsageError: LocalizedError {
 }
 
 extension Defaults.Keys {
-    /// Expand the notch with Claude usage whenever the Claude desktop app comes to the front.
+    /// Show Claude usage whenever the Claude desktop app is in front.
     static let claudeUsageAutoOpen = Key<Bool>("claudeUsageAutoOpen", default: true)
+    /// true: drop the whole notch open for a few seconds. false (default): show the
+    /// compact live activity (Claude icon left, 5-hour % right) in the closed notch.
+    static let claudeUsageExpandOnFocus = Key<Bool>("claudeUsageExpandOnFocus", default: false)
     /// Seconds the notch stays open after Claude is activated (if not hovered).
     static let claudeUsageAutoOpenDuration = Key<Double>("claudeUsageAutoOpenDuration", default: 5)
     /// Minutes between background refreshes.

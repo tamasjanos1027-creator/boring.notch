@@ -229,6 +229,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         _ = ClaudeUsageManager.shared  // start background refresh
         let watcher = ClaudeAppWatcher.shared
         watcher.onClaudeActivated = { [weak self] in
+            // Compact mode is drawn by ContentView from ClaudeAppWatcher state;
+            // only the "expand whole notch" mode needs the delegate to open it.
+            guard Defaults[.claudeUsageExpandOnFocus] else { return }
             self?.showClaudeUsageInNotch()
         }
         watcher.onClaudeDeactivated = { [weak self] in
