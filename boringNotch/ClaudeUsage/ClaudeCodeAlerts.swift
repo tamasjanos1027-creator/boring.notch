@@ -235,12 +235,9 @@ final class ClaudeCodeAlertCenter: ObservableObject {
         }
     }
 
+    /// Always the Claude icon; the source app is only used by Open.
     func icon(for alert: ClaudeCodeAlert) -> NSImage {
-        if let id = alert.sourceBundleID,
-           let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
-            return NSWorkspace.shared.icon(forFile: url.path)
-        }
-        return ClaudeAppWatcher.shared.claudeIcon
+        ClaudeAppWatcher.shared.claudeIcon
     }
 
     private func isExpired(_ alert: ClaudeCodeAlert) -> Bool {

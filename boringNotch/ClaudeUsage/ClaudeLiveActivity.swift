@@ -10,18 +10,20 @@ import Defaults
 import SwiftUI
 
 enum ClaudeLiveActivityMetrics {
-    /// Width of the right-hand "ear" that holds the percentage.
-    static func rightWidth(notchHeight: CGFloat) -> CGFloat {
-        max(38, notchHeight - 12)
+    /// Size of the Claude icon.
+    static func iconSize(notchHeight: CGFloat) -> CGFloat {
+        max(0, notchHeight - 12)
     }
 
-    static func leftWidth(notchHeight: CGFloat) -> CGFloat {
-        max(0, notchHeight - 12)
+    /// Width of each "ear". Both ears are the same width so the notch stays
+    /// centred: the icon hugs the notch on the left, the text on the right.
+    static func earWidth(notchHeight: CGFloat) -> CGFloat {
+        max(38, notchHeight - 12)
     }
 
     /// Extra width the activity adds to the closed notch (used for the hover chin).
     static func extraWidth(notchHeight: CGFloat) -> CGFloat {
-        leftWidth(notchHeight: notchHeight) + rightWidth(notchHeight: notchHeight) + 20
+        2 * earWidth(notchHeight: notchHeight) + 20
     }
 }
 
@@ -45,10 +47,11 @@ struct ClaudeLiveActivity: View {
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(
-                    width: ClaudeLiveActivityMetrics.leftWidth(notchHeight: height),
-                    height: ClaudeLiveActivityMetrics.leftWidth(notchHeight: height)
+                    width: ClaudeLiveActivityMetrics.iconSize(notchHeight: height),
+                    height: ClaudeLiveActivityMetrics.iconSize(notchHeight: height)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: MusicPlayerImageSizes.cornerRadiusInset.closed))
+                .frame(width: ClaudeLiveActivityMetrics.earWidth(notchHeight: height), alignment: .trailing)
 
             Rectangle()
                 .fill(.black)
@@ -56,9 +59,9 @@ struct ClaudeLiveActivity: View {
 
             percentage
                 .frame(
-                    width: ClaudeLiveActivityMetrics.rightWidth(notchHeight: height),
+                    width: ClaudeLiveActivityMetrics.earWidth(notchHeight: height),
                     height: max(0, height - 12),
-                    alignment: .center
+                    alignment: .leading
                 )
         }
         .frame(height: height, alignment: .center)
@@ -96,9 +99,12 @@ struct ClaudeLiveActivity: View {
 // MARK: - Claude Code "needs you" alert
 
 enum ClaudeCodeAlertMetrics {
-    static func rightWidth(notchHeight: CGFloat) -> CGFloat { 72 }
+    /// Same width on both sides, wide enough for "Waiting" plus its symbol.
+    static func earWidth(notchHeight: CGFloat) -> CGFloat {
+        max(66, notchHeight - 12)
+    }
     static func extraWidth(notchHeight: CGFloat) -> CGFloat {
-        ClaudeLiveActivityMetrics.leftWidth(notchHeight: notchHeight) + rightWidth(notchHeight: notchHeight) + 20
+        2 * earWidth(notchHeight: notchHeight) + 20
     }
 }
 
@@ -109,7 +115,7 @@ extension ClaudeCodeAlertCenter {
     }
 }
 
-/// Closed-notch view for a Claude Code alert: pulsing app icon on the left,
+/// Closed-notch view for a Claude Code alert: pulsing Claude icon on the left,
 /// "Done" or "Waiting" on the right.
 struct ClaudeCodeAlertActivity: View {
     @EnvironmentObject var vm: BoringViewModel
@@ -121,18 +127,19 @@ struct ClaudeCodeAlertActivity: View {
     var body: some View {
         if let alert = center.current {
             HStack {
-                Image(nsImage: center.icon(for: alert))
+                Image(nsImage: ClaudeAppWatcher.shared.claudeIcon)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(
-                        width: ClaudeLiveActivityMetrics.leftWidth(notchHeight: height),
-                        height: ClaudeLiveActivityMetrics.leftWidth(notchHeight: height)
+                        width: ClaudeLiveActivityMetrics.iconSize(notchHeight: height),
+                        height: ClaudeLiveActivityMetrics.iconSize(notchHeight: height)
                     )
                     .clipShape(RoundedRectangle(cornerRadius: MusicPlayerImageSizes.cornerRadiusInset.closed))
                     .scaleEffect(pulse ? 1.0 : 0.82)
                     .opacity(pulse ? 1.0 : 0.7)
                     .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: pulse)
                     .onAppear { pulse = true }
+                    .frame(width: ClaudeCodeAlertMetrics.earWidth(notchHeight: height), alignment: .trailing)
 
                 Rectangle()
                     .fill(.black)
@@ -147,10 +154,11 @@ struct ClaudeCodeAlertActivity: View {
                         .minimumScaleFactor(0.7)
                 }
                 .foregroundStyle(Self.color(for: alert))
+                .fixedSize()
                 .frame(
-                    width: ClaudeCodeAlertMetrics.rightWidth(notchHeight: height),
+                    width: ClaudeCodeAlertMetrics.earWidth(notchHeight: height),
                     height: max(0, height - 12),
-                    alignment: .center
+                    alignment: .leading
                 )
             }
             .frame(height: height, alignment: .center)
