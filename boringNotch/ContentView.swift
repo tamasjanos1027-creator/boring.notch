@@ -24,6 +24,7 @@ struct ContentView: View {
     @ObservedObject var brightnessManager = BrightnessManager.shared
     @ObservedObject var volumeManager = VolumeManager.shared
     @ObservedObject var claudeWatcher = ClaudeAppWatcher.shared
+    @ObservedObject var claudeCodeAlerts = ClaudeCodeAlertCenter.shared
     @State private var hoverTask: Task<Void, Never>?
     @State private var isHovering: Bool = false
     @State private var anyDropDebounceTask: Task<Void, Never>?
@@ -66,6 +67,8 @@ struct ContentView: View {
             && vm.notchState == .closed && Defaults[.showPowerStatusNotifications]
         {
             chinWidth = 640
+        } else if claudeCodeAlerts.showsLiveActivity && vm.notchState == .closed && !vm.hideOnClosed {
+            chinWidth += ClaudeCodeAlertMetrics.extraWidth(notchHeight: vm.effectiveClosedNotchHeight)
         } else if claudeWatcher.showsLiveActivity && vm.notchState == .closed && !vm.hideOnClosed {
             chinWidth += ClaudeLiveActivityMetrics.extraWidth(notchHeight: vm.effectiveClosedNotchHeight)
         } else if (!coordinator.expandingView.show || coordinator.expandingView.type == .music)
@@ -290,6 +293,10 @@ struct ContentView: View {
                       } else if coordinator.sneakPeek.show && Defaults[.inlineHUD] && (coordinator.sneakPeek.type != .music) && (coordinator.sneakPeek.type != .battery) && vm.notchState == .closed {
                           InlineHUD(type: $coordinator.sneakPeek.type, value: $coordinator.sneakPeek.value, icon: $coordinator.sneakPeek.icon, hoverAnimation: $isHovering, gestureProgress: $gestureProgress)
                               .transition(.opacity)
+                      } else if claudeCodeAlerts.showsLiveActivity && vm.notchState == .closed && !vm.hideOnClosed {
+                          ClaudeCodeAlertActivity()
+                              .frame(alignment: .center)
+                              .transition(.opacity)
                       } else if claudeWatcher.showsLiveActivity && vm.notchState == .closed && !vm.hideOnClosed {
                           ClaudeLiveActivity()
                               .frame(alignment: .center)
@@ -513,7 +520,7 @@ struct ContentView: View {
 
     private func doOpen() {
         // Opening from the Claude live activity goes straight to the Claude tab.
-        if claudeWatcher.showsLiveActivity {
+        if claudeWatcher.showsLiveActivity || claudeCodeAlerts.showsLiveActivity {
             coordinator.currentView = .claude
         }
         withAnimation(animationSpring) {

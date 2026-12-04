@@ -92,3 +92,73 @@ struct ClaudeLiveActivity: View {
         }
     }
 }
+
+// MARK: - Claude Code "needs you" alert
+
+enum ClaudeCodeAlertMetrics {
+    static func rightWidth(notchHeight: CGFloat) -> CGFloat { 72 }
+    static func extraWidth(notchHeight: CGFloat) -> CGFloat {
+        ClaudeLiveActivityMetrics.leftWidth(notchHeight: notchHeight) + rightWidth(notchHeight: notchHeight) + 20
+    }
+}
+
+extension ClaudeCodeAlertCenter {
+    /// Whether the closed notch should show a Claude Code alert right now.
+    var showsLiveActivity: Bool {
+        current != nil && Defaults[.claudeCodeAlertsEnabled]
+    }
+}
+
+/// Closed-notch view for a Claude Code alert: pulsing app icon on the left,
+/// "Done" or "Waiting" on the right.
+struct ClaudeCodeAlertActivity: View {
+    @EnvironmentObject var vm: BoringViewModel
+    @ObservedObject private var center = ClaudeCodeAlertCenter.shared
+    @State private var pulse = false
+
+    private var height: CGFloat { vm.effectiveClosedNotchHeight }
+
+    var body: some View {
+        if let alert = center.current {
+            HStack {
+                Image(nsImage: center.icon(for: alert))
+                    .resizable()
+                    .aspectRatio(contentMode: .fit)
+                    .frame(
+                        width: ClaudeLiveActivityMetrics.leftWidth(notchHeight: height),
+                        height: ClaudeLiveActivityMetrics.leftWidth(notchHeight: height)
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: MusicPlayerImageSizes.cornerRadiusInset.closed))
+                    .scaleEffect(pulse ? 1.0 : 0.82)
+                    .opacity(pulse ? 1.0 : 0.7)
+                    .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: pulse)
+                    .onAppear { pulse = true }
+
+                Rectangle()
+                    .fill(.black)
+                    .frame(width: vm.closedNotchSize.width - cornerRadiusInsets.closed.top)
+
+                HStack(spacing: 4) {
+                    Image(systemName: alert.symbol)
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(alert.shortTitle)
+                        .font(.system(size: 12, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .foregroundStyle(Self.color(for: alert))
+                .frame(
+                    width: ClaudeCodeAlertMetrics.rightWidth(notchHeight: height),
+                    height: max(0, height - 12),
+                    alignment: .center
+                )
+            }
+            .frame(height: height, alignment: .center)
+            .id(alert.id + "\(alert.date.timeIntervalSince1970)")
+        }
+    }
+
+    static func color(for alert: ClaudeCodeAlert) -> Color {
+        alert.kind == .done ? .green : .claudeOrange
+    }
+}

@@ -238,6 +238,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             self?.hideClaudeUsageNotch(force: true)
         }
         watcher.start()
+        ClaudeCodeAlertCenter.shared.start()
     }
 
     @MainActor

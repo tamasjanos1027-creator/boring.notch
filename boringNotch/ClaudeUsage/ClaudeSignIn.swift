@@ -96,6 +96,7 @@ struct ClaudeUsageSettings: View {
     @State private var expand = Defaults[.claudeUsageExpandOnFocus]
     @State private var duration = Defaults[.claudeUsageAutoOpenDuration]
     @State private var refreshMinutes = Defaults[.claudeUsageRefreshMinutes]
+    @State private var codeAlerts = Defaults[.claudeCodeAlertsEnabled]
 
     var body: some View {
         Form {
@@ -127,6 +128,19 @@ struct ClaudeUsageSettings: View {
                 }
             } header: {
                 Text("Behaviour")
+            }
+
+            Section {
+                Toggle("Show Claude Code alerts in the notch", isOn: $codeAlerts)
+                    .onChange(of: codeAlerts) { _, v in
+                        Defaults[.claudeCodeAlertsEnabled] = v
+                        if !v { ClaudeCodeAlertCenter.shared.dismissAll() }
+                    }
+                Text("When a Claude Code task finishes or is waiting for your approval, the closed notch shows the app it runs in and \"Done\" or \"Waiting\". Hover to see which project, and click Open to jump to it. Needs the Claude Code hooks from CLAUDE_CODE_ALERTS.md.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Claude Code")
             }
 
             Section {

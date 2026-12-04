@@ -9,10 +9,14 @@ import SwiftUI
 
 struct ClaudeUsageView: View {
     @ObservedObject private var manager = ClaudeUsageManager.shared
+    @ObservedObject private var codeAlerts = ClaudeCodeAlertCenter.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
+            if !codeAlerts.alerts.isEmpty {
+                ClaudeCodeAlertList()
+            }
             if !manager.isSignedIn {
                 signedOut
             } else if let usage = manager.usage {
@@ -104,6 +108,61 @@ struct ClaudeUsageView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Claude Code sessions that finished or are waiting on you.
+private struct ClaudeCodeAlertList: View {
+    @ObservedObject private var center = ClaudeCodeAlertCenter.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(center.alerts.prefix(2)) { alert in
+                HStack(spacing: 8) {
+                    Image(nsImage: center.icon(for: alert))
+                        .resizable()
+                        .frame(width: 18, height: 18)
+                    Image(systemName: alert.symbol)
+                        .foregroundStyle(ClaudeCodeAlertActivity.color(for: alert))
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("\(alert.project) · \(alert.title)")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        if let message = alert.message {
+                            Text(message)
+                                .font(.caption)
+                                .foregroundStyle(.gray)
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer()
+                    Text(alert.date, style: .relative)
+                        .font(.caption2)
+                        .foregroundStyle(.gray)
+                    Button(alert.kind == .done ? "Open" : "Go") {
+                        center.open(alert)
+                    }
+                    .controlSize(.small)
+                    Button {
+                        center.dismiss(session: alert.id)
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.caption)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.gray)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.08)))
+            }
+            if center.alerts.count > 2 {
+                Text("+\(center.alerts.count - 2) more sessions")
+                    .font(.caption2)
+                    .foregroundStyle(.gray)
+            }
+        }
     }
 }
 
